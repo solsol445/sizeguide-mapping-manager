@@ -1,7 +1,7 @@
 """
 CK 사이즈표 생성 API 서버
 """
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from pathlib import Path
 import os
 import requests
@@ -23,6 +23,12 @@ app = Flask(__name__)
 
 # 기본 경로 설정
 BASE_DIR = Path(__file__).parent.parent
+
+
+@app.route('/')
+def index():
+    """업로드용 간단 프론트 페이지"""
+    return send_from_directory(app.static_folder, 'index.html')
 
 
 def download_excel_file(url: str) -> Path:
@@ -403,6 +409,7 @@ def upload_to_mongodb():
             is_temp_file = False  # 서버에 저장한 파일은 원본이므로 삭제하지 않음 (보관)
             excel_url = None  # 파일 업로드 방식에서는 excel_url 없음
             file_path = None  # 파일 업로드 방식에서는 file_path 없음
+            clear_existing = request.form.get('clear_existing', 'false').strip().lower() == 'true'
             
         else:
             # 파일 업로드 시도했지만 파일이 없는 경우 오류 메시지 개선
@@ -475,7 +482,9 @@ def upload_to_mongodb():
             
             database_name = data['database_name']
             collection_name = data['collection_name']
-            
+            ce = data.get('clear_existing', False)
+            clear_existing = ce is True or (isinstance(ce, str) and str(ce).strip().lower() == 'true')
+
             # 엑셀 파일 경로 결정
             input_file = None
             is_temp_file = False
@@ -565,7 +574,7 @@ def upload_to_mongodb():
                 documents=mongodb_documents,
                 database_name=database_name,
                 collection_name=collection_name,
-                clear_existing=False
+                clear_existing=clear_existing
             )
             
             return jsonify({
@@ -630,6 +639,7 @@ if __name__ == '__main__':
     print(f"\n포트: {port}")
     print("=" * 80)
     print("\n사용 가능한 엔드포인트:")
+    print("  GET  /                            - 업로드용 웹 페이지 (브라우저)")
     print("  GET  /health                      - 서버 상태 확인")
     print("  POST /api/guide                   - API 가이드 반환")
     print("  POST /api/log                     - 로그 파일 읽기")

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CK 사이즈표 → MongoDB 업로드</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+      max-width: 520px;
+      margin: 40px auto;
+      padding: 0 16px;
+      color: #1a1a1a;
+      background: #f8f9fa;
+    }
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #333;
+    }
+    .sub {
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08);
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+    }
+    input[type="file"] {
+      padding: 8px;
+      font-size: 0.9rem;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+    }
+    .row label {
+      margin: 0;
+      font-weight: 500;
+    }
+    button[type="submit"] {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: #2563eb;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    button[type="submit"]:hover {
+      background: #1d4ed8;
+    }
+    button[type="submit"]:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+    #result {
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      display: none;
+    }
+    #result.success {
+      display: block;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+    #result.error {
+      display: block;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+    .endpoint {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>CK 사이즈표 → MongoDB 업로드</h1>
+  <p class="sub">엑셀 파일을 선택하고 DB/컬렉션을 입력한 뒤 업로드하세요.</p>
+
+  <div class="card">
+    <form id="uploadForm">
+      <label for="database_name">데이터베이스 이름 *</label>
+      <input type="text" id="database_name" name="database_name" value="CK" placeholder="예: test_jw" required>
+
+      <label for="collection_name">컬렉션 이름 *</label>
+      <input type="text" id="collection_name" name="collection_name" value="baseproducts_size" placeholder="예: ck" required>
+
+      <label for="file">엑셀 파일 (.xlsx) *</label>
+      <input type="file" id="file" name="file" accept=".xlsx,.xls" required>
+
+      <div class="row">
+        <input type="checkbox" id="clear_existing" name="clear_existing" value="true">
+        <label for="clear_existing">업로드 전에 이 컬렉션 비우기 (기존 문서 삭제)</label>
+      </div>
+
+      <button type="submit" id="submitBtn">업로드</button>
+    </form>
+
+    <div id="result" role="alert"></div>
+    <p class="endpoint">POST /api/mongodb/upload (multipart/form-data)</p>
+  </div>
+
+  <script>
+    var form = document.getElementById('uploadForm');
+    var resultEl = document.getElementById('result');
+    var submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      resultEl.className = '';
+      resultEl.textContent = '';
+      resultEl.style.display = 'none';
+
+      var database_name = document.getElementById('database_name').value.trim();
+      var collection_name = document.getElementById('collection_name').value.trim();
+      var fileInput = document.getElementById('file');
+      var clearExisting = document.getElementById('clear_existing').checked;
+
+      if (!database_name || !collection_name) {
+        resultEl.className = 'error';
+        resultEl.textContent = '데이터베이스 이름과 컬렉션 이름을 입력해주세요.';
+        resultEl.style.display = 'block';
+        return;
+      }
+      if (!fileInput.files || !fileInput.files[0]) {
+        resultEl.className = 'error';
+        resultEl.textContent = '엑셀 파일을 선택해주세요.';
+        resultEl.style.display = 'block';
+        return;
+      }
+
+      var formData = new FormData();
+      formData.append('database_name', database_name);
+      formData.append('collection_name', collection_name);
+      formData.append('file', fileInput.files[0]);
+      if (clearExisting) {
+        formData.append('clear_existing', 'true');
+      }
+
+      submitBtn.disabled = true;
+      resultEl.textContent = '처리 중...';
+      resultEl.style.display = 'block';
+
+      fetch('/api/mongodb/upload', {
+        method: 'POST',
+        body: formData
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok) {
+              var msg = data.message || '요청 실패';
+              if (data.error_details) {
+                msg += '\n' + JSON.stringify(data.error_details, null, 2);
+              }
+              throw new Error(msg);
+            }
+            return data;
+          });
+        })
+        .then(function (data) {
+          resultEl.className = 'success';
+          resultEl.textContent = '업로드 완료\n' + JSON.stringify(data, null, 2);
+          resultEl.style.display = 'block';
+        })
+        .catch(function (err) {
+          resultEl.className = 'error';
+          resultEl.textContent = err.message || '오류가 발생했습니다.';
+          resultEl.style.display = 'block';
+        })
+        .finally(function () {
+          submitBtn.disabled = false;
+        });
+    });
+  </script>
+</body>
+</html>
