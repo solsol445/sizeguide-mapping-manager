@@ -1,51 +1,39 @@
-# Git 관련
 .git
+.github
 .gitignore
 .gitattributes
 
-# Python 관련
-__pycache__
+__pycache__/
 *.pyc
 *.pyo
 *.pyd
-.Python
-*.so
-*.egg
 *.egg-info
 dist
 build
-
-# 가상환경
 venv/
 env/
 ENV/
 
-# IDE
 .vscode/
 .idea/
 *.swp
-*.swo
 *~
 
-# 로그 파일
 *.log
 log/
+xlsx/
 
-# 임시 파일
+.env
+.env.local
+
 *.tmp
-*.temp
 .DS_Store
 Thumbs.db
 
-# 테스트
 .pytest_cache/
 .coverage
 htmlcov/
 
-# 환경 변수
-.env
-.env.local
-
-# 기타
 *.md
 !README.md
+!deploy/UBUNTU_DEPLOY.md

@@ -1,0 +1,27 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.frontend
+    container_name: sizeguide-frontend
+    ports:
+      - "2020:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    container_name: sizeguide-backend
+    ports:
+      - "2520:2520"
+    environment:
+      PORT: "2520"
+      FLASK_ENV: production
+      MONGODB_URI: ${MONGODB_URI:-}
+    volumes:
+      - ./xlsx:/app/xlsx
+      - ./log:/app/log
+    restart: unless-stopped

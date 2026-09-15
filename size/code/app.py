@@ -19,10 +19,11 @@ from services.mongodb_service import MongoDBService
 from utils.logger import Logger
 from utils.mongodb import mongodb
 
-app = Flask(__name__)
+_CODE_DIR = Path(__file__).resolve().parent
+app = Flask(__name__, static_folder=str(_CODE_DIR / "static"))
 
-# 기본 경로 설정
-BASE_DIR = Path(__file__).parent.parent
+# 기본 경로 설정 (size/)
+BASE_DIR = _CODE_DIR.parent
 
 
 @app.route('/')
@@ -626,7 +627,7 @@ if __name__ == '__main__':
             return "127.0.0.1"
     
     local_ip = get_local_ip()
-    port = int(os.getenv('PORT', 4010))
+    port = int(os.getenv('PORT', 2520))
     
     print("=" * 80)
     print("CK 사이즈표 생성 API 서버 시작")

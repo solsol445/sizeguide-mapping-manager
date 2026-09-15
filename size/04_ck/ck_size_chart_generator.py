@@ -35,11 +35,13 @@ def sort_sizes_ck(sizes: List[str]) -> List[str]:
     def get_size_sort_key(size: str) -> tuple:
         """사이즈 정렬 키 생성"""
         size_lower = size.lower().strip()
-        
-        # 알파벳 사이즈인 경우
-        if size_lower in size_order:
-            return (0, size_order[size_lower], size)  # (타입, 순서, 원본)
-        
+        prefix = size_lower[:3]
+
+        # 앞 3글자에 알파벳 사이즈가 포함되면 그 순서로 정렬 (긴 키부터 매칭)
+        for key in ('xxs', 'xxl', 'xs', 'xl', 's', 'm', 'l'):
+            if key in prefix:
+                return (0, size_order[key], size)
+
         # 숫자인 경우
         try:
             num_value = float(size_lower)
